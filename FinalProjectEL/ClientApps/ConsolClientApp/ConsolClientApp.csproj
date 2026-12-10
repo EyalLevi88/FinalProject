@@ -58,7 +58,16 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Model\Area.cs" />
     <Compile Include="Model\BaseEntity.cs" />
+    <Compile Include="Model\Coach.cs" />
+    <Compile Include="Model\FitnessLevel.cs" />
+    <Compile Include="Model\GroupRegistration.cs" />
+    <Compile Include="Model\Notification.cs" />
+    <Compile Include="Model\TargetUnit.cs" />
+    <Compile Include="Model\Trainee.cs" />
+    <Compile Include="Model\TrainingGroup.cs" />
+    <Compile Include="Model\User.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
@@ -66,7 +75,6 @@
     <None Include="App.config" />
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="Queries\" />
     <Folder Include="ViewModel\" />
   </ItemGroup>
   <ItemGroup>
@@ -77,6 +85,8 @@
       <DependentUpon>CFDB.mdf</DependentUpon>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
+    <Content Include="Queries\Create.sql" />
+    <Content Include="Queries\Insert.sql" />
   </ItemGroup>
   <ItemGroup>
     <BootstrapperPackage Include=".NETFramework,Version=v4.7.2">

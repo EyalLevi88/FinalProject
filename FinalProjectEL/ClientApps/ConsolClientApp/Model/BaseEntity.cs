@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace ConsolClientApp.Model
+﻿namespace ConsolClientApp.Model
 {
     public abstract class BaseEntity
     {
@@ -13,6 +7,10 @@ namespace ConsolClientApp.Model
         {
             get { return id; }
             set { id = value; }
+        }
+        public BaseEntity(int id)
+        {
+            Id = id;
         }
     }
 }
