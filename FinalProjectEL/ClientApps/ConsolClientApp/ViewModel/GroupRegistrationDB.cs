@@ -1,6 +1,7 @@
 ﻿using ConsolClientApp.Model;
 using System;
 using System.Collections.Generic;
+using System.Data.SqlClient;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -21,11 +22,8 @@ namespace ConsolClientApp.ViewModel
             reg.RegistrationDate = (DateTime)reader["RegistrationDate"];
             reg.Status = reader["Status"].ToString();
 
-            int traineeId = (int)reader["TraineeId"];
-            int groupId = (int)reader["GroupId"];
-
-            reg.Trainee = new TraineeDB().SelectById(traineeId);
-            reg.Group = new TrainingGroupDB().SelectById(groupId);
+            reg.Trainee = new TraineeDB().SelectById((int)reader["TraineeId"]);
+            reg.Group = new TrainingGroupDB().SelectById((int)reader["GroupId"]);
 
             return reg;
         }
@@ -40,26 +38,40 @@ namespace ConsolClientApp.ViewModel
         {
             command.CommandText = $"SELECT * FROM GroupRegistrations WHERE Id = {id}";
             List<GroupRegistration> list = base.Select().Cast<GroupRegistration>().ToList();
-            return list.Count > 0 ? list[0] : null;
+            if (list.Count > 0)
+            {
+                return list[0];
+            }
+            else
+            {
+                return null;
+            }
         }
 
-        public int Insert(GroupRegistration reg)
+        protected override void CreateInsertSQL(BaseEntity entity, SqlCommand cmd)
         {
-            string sqlStr = $"INSERT INTO GroupRegistrations (TraineeId, GroupId, RegistrationDate, Status) " +
-                            $"VALUES ({reg.Trainee.Id}, {reg.Group.Id}, '{reg.RegistrationDate:yyyy-MM-dd HH:mm:ss}', N'{reg.Status}')";
-            return base.SaveChanges(sqlStr);
+            GroupRegistration reg = entity as GroupRegistration;
+            cmd.CommandText = @"INSERT INTO GroupRegistrations (TraineeId, GroupId, RegistrationDate, Status) 
+                                VALUES (@TraineeId, @GroupId, @RegistrationDate, @Status)";
+            cmd.Parameters.AddWithValue("@TraineeId", reg.Trainee.Id);
+            cmd.Parameters.AddWithValue("@GroupId", reg.Group.Id);
+            cmd.Parameters.AddWithValue("@RegistrationDate", reg.RegistrationDate);
+            cmd.Parameters.AddWithValue("@Status", reg.Status);
         }
 
-        public int Update(GroupRegistration reg)
+        protected override void CreateUpdateSQL(BaseEntity entity, SqlCommand cmd)
         {
-            string sqlStr = $"UPDATE GroupRegistrations SET Status = N'{reg.Status}' WHERE Id = {reg.Id}";
-            return base.SaveChanges(sqlStr);
+            GroupRegistration reg = entity as GroupRegistration;
+            cmd.CommandText = "UPDATE GroupRegistrations SET Status = @Status WHERE Id = @Id";
+            cmd.Parameters.AddWithValue("@Status", reg.Status);
+            cmd.Parameters.AddWithValue("@Id", reg.Id);
         }
 
-        public int Delete(GroupRegistration reg)
+        protected override void CreateDeleteSQL(BaseEntity entity, SqlCommand cmd)
         {
-            string sqlStr = $"DELETE FROM GroupRegistrations WHERE Id = {reg.Id}";
-            return base.SaveChanges(sqlStr);
+            GroupRegistration reg = entity as GroupRegistration;
+            cmd.CommandText = "DELETE FROM GroupRegistrations WHERE Id = @Id";
+            cmd.Parameters.AddWithValue("@Id", reg.Id);
         }
     }
 }

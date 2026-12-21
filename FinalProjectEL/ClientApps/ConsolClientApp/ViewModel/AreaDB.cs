@@ -1,6 +1,7 @@
 ﻿using ConsolClientApp.Model;
 using System;
 using System.Collections.Generic;
+using System.Data.SqlClient;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -25,32 +26,42 @@ namespace ConsolClientApp.ViewModel
         public List<Area> SelectAll()
         {
             command.CommandText = "SELECT * FROM Areas";
-            List<Area> list = base.Select().Cast<Area>().ToList();
-            return list;
+            return base.Select().Cast<Area>().ToList();
         }
 
         public Area SelectById(int id)
         {
             command.CommandText = $"SELECT * FROM Areas WHERE Id = {id}";
             List<Area> list = base.Select().Cast<Area>().ToList();
-            return list.Count > 0 ? list[0] : null;
+            if (list.Count > 0)
+            {
+                return list[0];
+            }
+            else
+            {
+                return null;
+            }
         }
-        public int Insert(Area area)
+        protected override void CreateInsertSQL(BaseEntity entity, SqlCommand cmd)
         {
-            string sqlStr = $"INSERT INTO Areas (AreaName) VALUES (N'{area.AreaName}')";
-            return base.SaveChanges(sqlStr);
+            Area area = entity as Area;
+            cmd.CommandText = "INSERT INTO Areas (AreaName) VALUES (@AreaName)";
+            cmd.Parameters.AddWithValue("@AreaName", area.AreaName);
         }
 
-        public int Update(Area area)
+        protected override void CreateUpdateSQL(BaseEntity entity, SqlCommand cmd)
         {
-            string sqlStr = $"UPDATE Areas SET AreaName = N'{area.AreaName}' WHERE Id = {area.Id}";
-            return base.SaveChanges(sqlStr);
+            Area area = entity as Area;
+            cmd.CommandText = "UPDATE Areas SET AreaName = @AreaName WHERE Id = @Id";
+            cmd.Parameters.AddWithValue("@AreaName", area.AreaName);
+            cmd.Parameters.AddWithValue("@Id", area.Id);
         }
 
-        public int Delete(Area area)
+        protected override void CreateDeleteSQL(BaseEntity entity, SqlCommand cmd)
         {
-            string sqlStr = $"DELETE FROM Areas WHERE Id = {area.Id}";
-            return base.SaveChanges(sqlStr);
+            Area area = entity as Area;
+            cmd.CommandText = "DELETE FROM Areas WHERE Id = @Id";
+            cmd.Parameters.AddWithValue("@Id", area.Id);
         }
     }
 }

@@ -1,6 +1,7 @@
 ﻿using ConsolClientApp.Model;
 using System;
 using System.Collections.Generic;
+using System.Data.SqlClient;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -21,7 +22,6 @@ namespace ConsolClientApp.ViewModel
 
             coach.ExperienceYears = (int)reader["ExperienceYears"];
             coach.Bio = reader["Bio"].ToString();
-
             return coach;
         }
 
@@ -32,31 +32,75 @@ namespace ConsolClientApp.ViewModel
             return base.Select().Cast<Coach>().ToList();
         }
 
+        public override void Insert(BaseEntity entity)
+        {
+            Coach coach = entity as Coach;
+            if (coach != null)
+            {
+                base.Insert(coach); 
+                inserted.Add(new ChangeEntity(this.CreateInsertSQL, coach)); 
+            }
+        }
+
+        public override void Update(BaseEntity entity)
+        {
+            Coach coach = entity as Coach;
+            if (coach != null)
+            {
+                base.Update(coach); 
+                updated.Add(new ChangeEntity(this.CreateUpdateSQL, coach)); 
+            }
+        }
+
+        public override void Delete(BaseEntity entity)
+        {
+            Coach coach = entity as Coach;
+            if (coach != null)
+            {
+                deleted.Add(new ChangeEntity(this.CreateDeleteSQL, coach)); 
+                base.Delete(coach); 
+            }
+        }
+
+        protected override void CreateInsertSQL(BaseEntity entity, SqlCommand cmd)
+        {
+            Coach c = entity as Coach;
+            cmd.CommandText = "INSERT INTO Coaches (UserId, ExperienceYears, Bio) VALUES (@UserId, @ExperienceYears, @Bio)";
+            cmd.Parameters.AddWithValue("@UserId", c.Id);
+            cmd.Parameters.AddWithValue("@ExperienceYears", c.ExperienceYears);
+            cmd.Parameters.AddWithValue("@Bio", (object)c.Bio ?? DBNull.Value);
+        }
+
+        protected override void CreateUpdateSQL(BaseEntity entity, SqlCommand cmd)
+        {
+            Coach c = entity as Coach;
+            cmd.CommandText = "UPDATE Coaches SET ExperienceYears = @ExperienceYears, Bio = @Bio WHERE UserId = @UserId";
+            cmd.Parameters.AddWithValue("@ExperienceYears", c.ExperienceYears);
+            cmd.Parameters.AddWithValue("@Bio", (object)c.Bio ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@UserId", c.Id);
+        }
+
+        protected override void CreateDeleteSQL(BaseEntity entity, SqlCommand cmd)
+        {
+            Coach c = entity as Coach;
+            cmd.CommandText = "DELETE FROM Coaches WHERE UserId = @UserId";
+            cmd.Parameters.AddWithValue("@UserId", c.Id);
+        }
         public Coach SelectById(int id)
         {
             command.CommandText = $@"SELECT Users.*, Coaches.ExperienceYears, Coaches.Bio 
-                                     FROM Users INNER JOIN Coaches ON Users.Id = Coaches.UserId 
-                                     WHERE Users.Id = {id}";
+                             FROM Users INNER JOIN Coaches ON Users.Id = Coaches.UserId 
+                             WHERE Users.Id = {id}";
             List<Coach> list = base.Select().Cast<Coach>().ToList();
-            return list.Count > 0 ? list[0] : null;
+            if (list.Count > 0)
+            {
+                return list[0];
+            }
+            else
+            {
+                return null;
+            }
         }
 
-        public int Insert(Coach coach)
-        {
-            string sqlStr = $"INSERT INTO Coaches (UserId, ExperienceYears, Bio) VALUES ({coach.Id}, {coach.ExperienceYears}, N'{coach.Bio}')";
-            return base.SaveChanges(sqlStr);
-        }
-
-        public int Update(Coach coach)
-        {
-            string sqlStr = $"UPDATE Coaches SET ExperienceYears = {coach.ExperienceYears}, Bio = N'{coach.Bio}' WHERE UserId = {coach.Id}";
-            return base.SaveChanges(sqlStr);
-        }
-
-        public int Delete(Coach coach)
-        {
-            string sqlStr = $"DELETE FROM Coaches WHERE UserId = {coach.Id}";
-            return base.SaveChanges(sqlStr);
-        }
     }
 }

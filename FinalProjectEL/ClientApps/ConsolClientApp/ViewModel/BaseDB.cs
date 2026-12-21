@@ -14,20 +14,34 @@ namespace ConsolClientApp.ViewModel
     {
         protected abstract BaseEntity NewEntity();
         protected abstract BaseEntity CreateModel(BaseEntity entity);
+
+        // המתודות החדשות לבניית שאילתות עם פרמטרים
+        protected abstract void CreateInsertSQL(BaseEntity entity, SqlCommand cmd);
+        protected abstract void CreateUpdateSQL(BaseEntity entity, SqlCommand cmd);
+        protected abstract void CreateDeleteSQL(BaseEntity entity, SqlCommand cmd);
+
         private static readonly string connectionString =
         $@"Data Source=(LocalDB)\MSSQLLocalDB;
         AttachDbFilename={Path.Combine(Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..")), "App_Data", "DBOM.mdf")};
         Integrated Security=True;
         Connect Timeout=30";
+
         protected SqlConnection connection;
         protected SqlCommand command;
         protected SqlDataReader reader;
+
+        // רשימות המתנה (Unit of Work) בעזרת ChangeEntity
+        protected List<ChangeEntity> inserted = new List<ChangeEntity>();
+        protected List<ChangeEntity> updated = new List<ChangeEntity>();
+        protected List<ChangeEntity> deleted = new List<ChangeEntity>();
+
         public BaseDB()
         {
             connection = new SqlConnection(connectionString);
             command = new SqlCommand();
             command.Connection = connection;
         }
+
         protected List<BaseEntity> Select()
         {
             List<BaseEntity> list = new List<BaseEntity>();
@@ -54,16 +68,79 @@ namespace ConsolClientApp.ViewModel
             }
             return list;
         }
-        protected int SaveChanges(string command_text)
+
+        public virtual void Insert(BaseEntity entity)
         {
-            int records = 0;
+            BaseEntity reqEntity = this.NewEntity();
+            if (entity != null && entity.GetType() == reqEntity.GetType())
+                inserted.Add(new ChangeEntity(this.CreateInsertSQL, entity));
+        }
+
+        public virtual void Update(BaseEntity entity)
+        {
+            BaseEntity reqEntity = this.NewEntity();
+            if (entity != null && entity.GetType() == reqEntity.GetType())
+                updated.Add(new ChangeEntity(this.CreateUpdateSQL, entity));
+        }
+
+        public virtual void Delete(BaseEntity entity)
+        {
+            BaseEntity reqEntity = this.NewEntity();
+            if (entity != null && entity.GetType() == reqEntity.GetType())
+                deleted.Add(new ChangeEntity(this.CreateDeleteSQL, entity));
+        }
+
+        public int SaveChanges()
+        {
+            int records_affected = 0;
+            SqlTransaction trans = null;
+
             try
             {
-                command.CommandText = command_text;
                 connection.Open();
+                trans = connection.BeginTransaction();
+                command.Transaction = trans;
+
+                //(INSERT)
+                foreach (ChangeEntity item in inserted)
+                {
+                    command.Parameters.Clear();
+                    item.CreateSql(item.Entity, command);
+                    records_affected += command.ExecuteNonQuery();
+
+                    command.CommandText = "SELECT SCOPE_IDENTITY()";
+                    object scalar = command.ExecuteScalar();
+                    if (scalar != null && scalar != DBNull.Value)
+                    {
+                        item.Entity.Id = Convert.ToInt32(scalar);
+                    }
+                }
+
+                //(UPDATE)
+                foreach (ChangeEntity item in updated)
+                {
+                    command.Parameters.Clear();
+                    item.CreateSql(item.Entity, command);
+                    records_affected += command.ExecuteNonQuery();
+                }
+
+                //(DELETE)
+                foreach (ChangeEntity item in deleted)
+                {
+                    command.Parameters.Clear();
+                    item.CreateSql(item.Entity, command);
+                    records_affected += command.ExecuteNonQuery();
+                }
+
+                trans.Commit();
+
+                inserted.Clear();
+                updated.Clear();
+                deleted.Clear();
             }
             catch (Exception e)
             {
+                if (trans != null) trans.Rollback();
                 System.Diagnostics.Debug.WriteLine(e.Message + "\nSQL: " + command.CommandText);
             }
             finally
@@ -71,8 +148,7 @@ namespace ConsolClientApp.ViewModel
                 if (connection.State == ConnectionState.Open)
                     connection.Close();
             }
-            return records;
+            return records_affected;
         }
-
     }
 }

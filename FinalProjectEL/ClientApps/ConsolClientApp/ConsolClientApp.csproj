@@ -72,6 +72,7 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="ViewModel\AreaDB.cs" />
     <Compile Include="ViewModel\BaseDB.cs" />
+    <Compile Include="ViewModel\ChangeEntity.cs" />
     <Compile Include="ViewModel\CoachDB.cs" />
     <Compile Include="ViewModel\FitnessLevelDB.cs" />
     <Compile Include="ViewModel\GroupRegistrationDB.cs" />

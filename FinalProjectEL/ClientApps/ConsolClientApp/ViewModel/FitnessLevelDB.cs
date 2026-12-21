@@ -1,6 +1,7 @@
 ﻿using ConsolClientApp.Model;
 using System;
 using System.Collections.Generic;
+using System.Data.SqlClient;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -33,25 +34,38 @@ namespace ConsolClientApp.ViewModel
         {
             command.CommandText = $"SELECT * FROM FitnessLevels WHERE Id = {id}";
             List<FitnessLevel> list = base.Select().Cast<FitnessLevel>().ToList();
-            return list.Count > 0 ? list[0] : null;
+            if (list.Count > 0)
+            {
+                return list[0];
+            }
+            else
+            {
+                return null;
+            }
         }
 
-        public int Insert(FitnessLevel level)
+        protected override void CreateInsertSQL(BaseEntity entity, SqlCommand cmd)
         {
-            string sqlStr = $"INSERT INTO FitnessLevels (LevelName, LevelRank) VALUES (N'{level.LevelName}', {level.LevelRank})";
-            return base.SaveChanges(sqlStr);
+            FitnessLevel level = entity as FitnessLevel;
+            cmd.CommandText = "INSERT INTO FitnessLevels (LevelName, LevelRank) VALUES (@LevelName, @LevelRank)";
+            cmd.Parameters.AddWithValue("@LevelName", level.LevelName);
+            cmd.Parameters.AddWithValue("@LevelRank", level.LevelRank);
         }
 
-        public int Update(FitnessLevel level)
+        protected override void CreateUpdateSQL(BaseEntity entity, SqlCommand cmd)
         {
-            string sqlStr = $"UPDATE FitnessLevels SET LevelName = N'{level.LevelName}', LevelRank = {level.LevelRank} WHERE Id = {level.Id}";
-            return base.SaveChanges(sqlStr);
+            FitnessLevel level = entity as FitnessLevel;
+            cmd.CommandText = "UPDATE FitnessLevels SET LevelName = @LevelName, LevelRank = @LevelRank WHERE Id = @Id";
+            cmd.Parameters.AddWithValue("@LevelName", level.LevelName);
+            cmd.Parameters.AddWithValue("@LevelRank", level.LevelRank);
+            cmd.Parameters.AddWithValue("@Id", level.Id);
         }
 
-        public int Delete(FitnessLevel level)
+        protected override void CreateDeleteSQL(BaseEntity entity, SqlCommand cmd)
         {
-            string sqlStr = $"DELETE FROM FitnessLevels WHERE Id = {level.Id}";
-            return base.SaveChanges(sqlStr);
+            FitnessLevel level = entity as FitnessLevel;
+            cmd.CommandText = "DELETE FROM FitnessLevels WHERE Id = @Id";
+            cmd.Parameters.AddWithValue("@Id", level.Id);
         }
     }
 }

@@ -1,6 +1,7 @@
 ﻿using ConsolClientApp.Model;
 using System;
 using System.Collections.Generic;
+using System.Data.SqlClient;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -27,8 +28,7 @@ namespace ConsolClientApp.ViewModel
             user.BirthDate = (DateTime)reader["BirthDate"];
 
             int areaId = (int)reader["AreaId"];
-            AreaDB areaDB = new AreaDB();
-            user.Area = areaDB.SelectById(areaId);
+            user.Area = new AreaDB().SelectById(areaId);
 
             return user;
         }
@@ -39,11 +39,45 @@ namespace ConsolClientApp.ViewModel
             return base.Select().Cast<User>().ToList();
         }
 
-        public User Login(string email, string password)
+        protected override void CreateInsertSQL(BaseEntity entity, SqlCommand cmd)
         {
-            command.CommandText = $"SELECT * FROM Users WHERE Email = '{email}' AND Password = '{password}'";
-            List<User> list = base.Select().Cast<User>().ToList();
-            return list.Count > 0 ? list[0] : null;
+            User u = entity as User;
+            cmd.CommandText = @"INSERT INTO Users (FirstName, LastName, Email, Password, PhoneNumber, City, AreaId, BirthDate)
+                                VALUES (@FirstName, @LastName, @Email, @Password, @PhoneNumber, @City, @AreaId, @BirthDate)";
+            cmd.Parameters.AddWithValue("@FirstName", u.FirstName);
+            cmd.Parameters.AddWithValue("@LastName", u.LastName);
+            cmd.Parameters.AddWithValue("@Email", u.Email);
+            cmd.Parameters.AddWithValue("@Password", u.Password);
+            cmd.Parameters.AddWithValue("@PhoneNumber", u.PhoneNumber);
+            cmd.Parameters.AddWithValue("@City", u.City);
+            cmd.Parameters.AddWithValue("@AreaId", u.Area.Id);
+            cmd.Parameters.AddWithValue("@BirthDate", u.BirthDate);
+        }
+
+        protected override void CreateUpdateSQL(BaseEntity entity, SqlCommand cmd)
+        {
+            User u = entity as User;
+            cmd.CommandText = @"UPDATE Users 
+                                SET FirstName = @FirstName, LastName = @LastName, Email = @Email, 
+                                    Password = @Password, PhoneNumber = @PhoneNumber, City = @City, 
+                                    AreaId = @AreaId, BirthDate = @BirthDate 
+                                WHERE Id = @Id";
+            cmd.Parameters.AddWithValue("@FirstName", u.FirstName);
+            cmd.Parameters.AddWithValue("@LastName", u.LastName);
+            cmd.Parameters.AddWithValue("@Email", u.Email);
+            cmd.Parameters.AddWithValue("@Password", u.Password);
+            cmd.Parameters.AddWithValue("@PhoneNumber", u.PhoneNumber);
+            cmd.Parameters.AddWithValue("@City", u.City);
+            cmd.Parameters.AddWithValue("@AreaId", u.Area.Id);
+            cmd.Parameters.AddWithValue("@BirthDate", u.BirthDate);
+            cmd.Parameters.AddWithValue("@Id", u.Id);
+        }
+
+        protected override void CreateDeleteSQL(BaseEntity entity, SqlCommand cmd)
+        {
+            User u = entity as User;
+            cmd.CommandText = "DELETE FROM Users WHERE Id = @Id";
+            cmd.Parameters.AddWithValue("@Id", u.Id);
         }
     }
 }

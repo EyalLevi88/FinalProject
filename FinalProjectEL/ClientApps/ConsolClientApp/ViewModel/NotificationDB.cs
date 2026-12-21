@@ -1,6 +1,7 @@
 ﻿using ConsolClientApp.Model;
 using System;
 using System.Collections.Generic;
+using System.Data.SqlClient;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -23,11 +24,8 @@ namespace ConsolClientApp.ViewModel
             notification.CreatedAt = (DateTime)reader["CreatedAt"];
             notification.IsRead = (bool)reader["IsRead"];
 
-            int traineeId = (int)reader["TraineeId"];
-            int groupId = (int)reader["GroupId"];
-
-            notification.Trainee = new TraineeDB().SelectById(traineeId);
-            notification.Group = new TrainingGroupDB().SelectById(groupId);
+            notification.Trainee = new TraineeDB().SelectById((int)reader["TraineeId"]);
+            notification.Group = new TrainingGroupDB().SelectById((int)reader["GroupId"]);
 
             return notification;
         }
@@ -44,25 +42,34 @@ namespace ConsolClientApp.ViewModel
             return base.Select().Cast<Notification>().ToList();
         }
 
-        public int Insert(Notification notification)
+        protected override void CreateInsertSQL(BaseEntity entity, SqlCommand cmd)
         {
-            int isReadBit = notification.IsRead ? 1 : 0;
-            string sqlStr = $"INSERT INTO Notifications (TraineeId, GroupId, Title, Message, CreatedAt, IsRead) " +
-                            $"VALUES ({notification.Trainee.Id}, {notification.Group.Id}, N'{notification.Title}', N'{notification.Message}', '{notification.CreatedAt:yyyy-MM-dd HH:mm:ss}', {isReadBit})";
-            return base.SaveChanges(sqlStr);
+            Notification n = entity as Notification;
+            cmd.CommandText = @"INSERT INTO Notifications (TraineeId, GroupId, Title, Message, CreatedAt, IsRead) 
+                                VALUES (@TraineeId, @GroupId, @Title, @Message, @CreatedAt, @IsRead)";
+            cmd.Parameters.AddWithValue("@TraineeId", n.Trainee.Id);
+            cmd.Parameters.AddWithValue("@GroupId", n.Group.Id);
+            cmd.Parameters.AddWithValue("@Title", n.Title);
+            cmd.Parameters.AddWithValue("@Message", n.Message);
+            cmd.Parameters.AddWithValue("@CreatedAt", n.CreatedAt);
+            cmd.Parameters.AddWithValue("@IsRead", n.IsRead);
         }
 
-        public int Update(Notification notification)
+        protected override void CreateUpdateSQL(BaseEntity entity, SqlCommand cmd)
         {
-            int isReadBit = notification.IsRead ? 1 : 0;
-            string sqlStr = $"UPDATE Notifications SET Title = N'{notification.Title}', Message = N'{notification.Message}', IsRead = {isReadBit} WHERE Id = {notification.Id}";
-            return base.SaveChanges(sqlStr);
+            Notification n = entity as Notification;
+            cmd.CommandText = "UPDATE Notifications SET Title = @Title, Message = @Message, IsRead = @IsRead WHERE Id = @Id";
+            cmd.Parameters.AddWithValue("@Title", n.Title);
+            cmd.Parameters.AddWithValue("@Message", n.Message);
+            cmd.Parameters.AddWithValue("@IsRead", n.IsRead);
+            cmd.Parameters.AddWithValue("@Id", n.Id);
         }
 
-        public int Delete(Notification notification)
+        protected override void CreateDeleteSQL(BaseEntity entity, SqlCommand cmd)
         {
-            string sqlStr = $"DELETE FROM Notifications WHERE Id = {notification.Id}";
-            return base.SaveChanges(sqlStr);
+            Notification n = entity as Notification;
+            cmd.CommandText = "DELETE FROM Notifications WHERE Id = @Id";
+            cmd.Parameters.AddWithValue("@Id", n.Id);
         }
     }
 }
