@@ -10,6 +10,10 @@ namespace ConsolClientApp
     {
         static void Main(string[] args)
         {
+
+
+
+
         }
     }
 }

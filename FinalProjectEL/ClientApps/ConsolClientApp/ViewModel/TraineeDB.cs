@@ -15,7 +15,7 @@ namespace ConsolClientApp.ViewModel
             return new Trainee(0, "", "", "", "", "", "", null, DateTime.Now, null, null, false);
         }
 
-        protected override BaseEntity CreateModel(BaseEntity entity)
+        protected override BaseEntity CreateModel(BaseEntity entity) 
         {
             Trainee trainee = entity as Trainee;
             base.CreateModel(trainee);
