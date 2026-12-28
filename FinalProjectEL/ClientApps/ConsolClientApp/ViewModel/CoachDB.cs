@@ -10,6 +10,15 @@ namespace ConsolClientApp.ViewModel
 {
     public class CoachDB : UserDB
     {
+        public Coach SelectById(int id)
+        {
+            command.CommandText = @"SELECT Users.*, Coaches.ExperienceYears, Coaches.Bio 
+                            FROM Users INNER JOIN Coaches ON Users.Id = Coaches.UserId 
+                            WHERE Users.Id = @Id";
+            command.Parameters.Clear();
+            command.Parameters.AddWithValue("@Id", id);
+            return base.Select().Cast<Coach>().FirstOrDefault();
+        }
         protected override BaseEntity NewEntity()
         {
             return new Coach(0, "", "", "", "", "", "", null, DateTime.Now, 0, "");
@@ -86,21 +95,5 @@ namespace ConsolClientApp.ViewModel
             cmd.CommandText = "DELETE FROM Coaches WHERE UserId = @UserId";
             cmd.Parameters.AddWithValue("@UserId", c.Id);
         }
-        public Coach SelectById(int id)
-        {
-            command.CommandText = $@"SELECT Users.*, Coaches.ExperienceYears, Coaches.Bio 
-                             FROM Users INNER JOIN Coaches ON Users.Id = Coaches.UserId 
-                             WHERE Users.Id = {id}";
-            List<Coach> list = base.Select().Cast<Coach>().ToList();
-            if (list.Count > 0)
-            {
-                return list[0];
-            }
-            else
-            {
-                return null;
-            }
-        }
-
     }
 }

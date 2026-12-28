@@ -15,22 +15,20 @@ namespace ConsolClientApp.ViewModel
         protected abstract BaseEntity NewEntity();
         protected abstract BaseEntity CreateModel(BaseEntity entity);
 
-        // המתודות החדשות לבניית שאילתות עם פרמטרים
         protected abstract void CreateInsertSQL(BaseEntity entity, SqlCommand cmd);
         protected abstract void CreateUpdateSQL(BaseEntity entity, SqlCommand cmd);
         protected abstract void CreateDeleteSQL(BaseEntity entity, SqlCommand cmd);
 
         private static readonly string connectionString =
-        $@"Data Source=(LocalDB)\MSSQLLocalDB;
-        AttachDbFilename={Path.Combine(Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..")), "App_Data", "DBOM.mdf")};
-        Integrated Security=True;
-        Connect Timeout=30";
+            $@"Data Source=(LocalDB)\MSSQLLocalDB;
+            AttachDbFilename={Path.Combine(Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..")), "App_Data", "CFDB.mdf")};
+            Integrated Security=True;
+            Connect Timeout=30";
 
         protected SqlConnection connection;
         protected SqlCommand command;
         protected SqlDataReader reader;
 
-        // רשימות המתנה (Unit of Work) בעזרת ChangeEntity
         protected List<ChangeEntity> inserted = new List<ChangeEntity>();
         protected List<ChangeEntity> updated = new List<ChangeEntity>();
         protected List<ChangeEntity> deleted = new List<ChangeEntity>();
@@ -38,8 +36,11 @@ namespace ConsolClientApp.ViewModel
         public BaseDB()
         {
             connection = new SqlConnection(connectionString);
-            command = new SqlCommand();
-            command.Connection = connection;
+            command = new SqlCommand
+            {
+                Connection = connection,
+                CommandType = CommandType.Text
+            };
         }
 
         protected List<BaseEntity> Select()
@@ -48,6 +49,7 @@ namespace ConsolClientApp.ViewModel
             try
             {
                 command.Connection = connection;
+                command.CommandType = CommandType.Text;
                 connection.Open();
                 reader = command.ExecuteReader();
 
@@ -64,6 +66,7 @@ namespace ConsolClientApp.ViewModel
             finally
             {
                 if (reader != null) reader.Close();
+                command.Parameters.Clear();
                 if (connection.State == ConnectionState.Open) connection.Close();
             }
             return list;
@@ -100,14 +103,16 @@ namespace ConsolClientApp.ViewModel
                 connection.Open();
                 trans = connection.BeginTransaction();
                 command.Transaction = trans;
+                command.CommandType = CommandType.Text;
 
-                //(INSERT)
+                // INSERT
                 foreach (ChangeEntity item in inserted)
                 {
                     command.Parameters.Clear();
                     item.CreateSql(item.Entity, command);
                     records_affected += command.ExecuteNonQuery();
 
+                    command.Parameters.Clear();
                     command.CommandText = "SELECT SCOPE_IDENTITY()";
                     object scalar = command.ExecuteScalar();
                     if (scalar != null && scalar != DBNull.Value)
@@ -116,7 +121,7 @@ namespace ConsolClientApp.ViewModel
                     }
                 }
 
-                //(UPDATE)
+                // UPDATE
                 foreach (ChangeEntity item in updated)
                 {
                     command.Parameters.Clear();
@@ -124,7 +129,7 @@ namespace ConsolClientApp.ViewModel
                     records_affected += command.ExecuteNonQuery();
                 }
 
-                //(DELETE)
+                // DELETE
                 foreach (ChangeEntity item in deleted)
                 {
                     command.Parameters.Clear();
@@ -141,10 +146,13 @@ namespace ConsolClientApp.ViewModel
             catch (Exception e)
             {
                 if (trans != null) trans.Rollback();
+                records_affected = 0;
                 System.Diagnostics.Debug.WriteLine(e.Message + "\nSQL: " + command.CommandText);
             }
             finally
             {
+                command.Parameters.Clear();
+                command.Transaction = null;
                 if (connection.State == ConnectionState.Open)
                     connection.Close();
             }

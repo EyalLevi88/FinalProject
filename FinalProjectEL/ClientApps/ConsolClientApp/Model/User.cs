@@ -12,7 +12,9 @@ namespace ConsolClientApp.Model
         public string City { get; set; }
         public Area Area { get; set; }
         public DateTime BirthDate { get; set; }
-        public User(int id, string firstName, string lastName, string email, string password, string phoneNumber, string city, Area area, DateTime birthDate) : base(id)
+
+        public User(int id, string firstName, string lastName, string email, string password, string phoneNumber, string city, Area area, DateTime birthDate)
+            : base(id)
         {
             FirstName = firstName;
             LastName = lastName;
@@ -23,12 +25,17 @@ namespace ConsolClientApp.Model
             Area = area;
             BirthDate = birthDate;
         }
+
         public string FullName => $"{FirstName} {LastName}";
+
         public int Age
         {
             get
             {
-                int age = 2027 - BirthDate.Year;
+                DateTime today = DateTime.Today;
+                int age = today.Year - BirthDate.Year;
+                if (BirthDate.Date > today.AddYears(-age))
+                    age--;
                 return age;
             }
         }

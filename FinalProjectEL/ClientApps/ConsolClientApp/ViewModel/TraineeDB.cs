@@ -10,6 +10,15 @@ namespace ConsolClientApp.ViewModel
 {
     public class TraineeDB : UserDB
     {
+        public Trainee SelectById(int id)
+        {
+            command.CommandText = @"SELECT Users.*, Trainees.LevelId, Trainees.TargetId, Trainees.HasExperience 
+                            FROM Users INNER JOIN Trainees ON Users.Id = Trainees.UserId 
+                            WHERE Users.Id = @Id";
+            command.Parameters.Clear();
+            command.Parameters.AddWithValue("@Id", id);
+            return base.Select().Cast<Trainee>().FirstOrDefault();
+        }
         protected override BaseEntity NewEntity()
         {
             return new Trainee(0, "", "", "", "", "", "", null, DateTime.Now, null, null, false);
@@ -88,21 +97,6 @@ namespace ConsolClientApp.ViewModel
             Trainee t = entity as Trainee;
             cmd.CommandText = "DELETE FROM Trainees WHERE UserId = @UserId";
             cmd.Parameters.AddWithValue("@UserId", t.Id);
-        }
-        public Trainee SelectById(int id)
-        {
-            command.CommandText = $@"SELECT Users.*, Trainees.LevelId, Trainees.TargetId, Trainees.HasExperience 
-                             FROM Users INNER JOIN Trainees ON Users.Id = Trainees.UserId 
-                             WHERE Users.Id = {id}";
-            List<Trainee> list = base.Select().Cast<Trainee>().ToList();
-            if (list.Count > 0)
-            {
-                return list[0];
-            }
-            else
-            {
-                return null;
-            }
         }
     }
 }

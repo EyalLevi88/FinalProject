@@ -66,7 +66,7 @@ CREATE TABLE TrainingGroups (
     IsActive BIT NOT NULL DEFAULT 1,
     FOREIGN KEY (CoachId) REFERENCES Coaches(UserId),
     FOREIGN KEY (AreaId) REFERENCES Areas(Id),
-    FOREIGN KEY (TargetId) REFERENCES FitnessLevels(Id)
+    FOREIGN KEY (TargetId) REFERENCES TargetUnits(Id)
 );
 
 CREATE TABLE GroupRegistrations (
