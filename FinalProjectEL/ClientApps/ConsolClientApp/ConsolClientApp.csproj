@@ -75,7 +75,9 @@
     <Compile Include="ViewModel\ChangeEntity.cs" />
     <Compile Include="ViewModel\CoachDB.cs" />
     <Compile Include="ViewModel\FitnessLevelDB.cs" />
+    <Compile Include="ViewModel\GroupManagementService.cs" />
     <Compile Include="ViewModel\GroupRegistrationDB.cs" />
+    <Compile Include="ViewModel\MatchingService.cs" />
     <Compile Include="ViewModel\NotificationDB.cs" />
     <Compile Include="ViewModel\TargetUnitDB.cs" />
     <Compile Include="ViewModel\TraineeDB.cs" />

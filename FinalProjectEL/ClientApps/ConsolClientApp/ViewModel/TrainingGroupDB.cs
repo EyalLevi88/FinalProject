@@ -20,7 +20,7 @@ namespace ConsolClientApp.ViewModel
             TrainingGroup group = entity as TrainingGroup;
             group.Id = (int)reader["Id"];
             group.GroupName = reader["GroupName"].ToString();
-            group.Description = reader["Description"].ToString();
+            group.Description = reader["Description"] == System.DBNull.Value ? "" : reader["Description"].ToString();
             group.City = reader["City"].ToString();
             group.Place = reader["Place"].ToString();
             group.Price = (decimal)reader["Price"];
@@ -30,7 +30,7 @@ namespace ConsolClientApp.ViewModel
 
             group.Coach = new CoachDB().SelectById((int)reader["CoachId"]);
             group.Area = new AreaDB().SelectById((int)reader["AreaId"]);
-            group.Target = new FitnessLevelDB().SelectById((int)reader["TargetId"]);
+            group.Target = new TargetUnitDB().SelectById((int)reader["TargetId"]);
 
             return group;
         }
@@ -38,39 +38,42 @@ namespace ConsolClientApp.ViewModel
         public List<TrainingGroup> SelectAll()
         {
             command.CommandText = "SELECT * FROM TrainingGroups WHERE IsActive = 1";
+            command.Parameters.Clear();
+            return base.Select().Cast<TrainingGroup>().ToList();
+        }
+
+        public List<TrainingGroup> SelectByCoachId(int coachId)
+        {
+            command.CommandText = "SELECT * FROM TrainingGroups WHERE CoachId = @CoachId";
+            command.Parameters.Clear();
+            command.Parameters.AddWithValue("@CoachId", coachId);
             return base.Select().Cast<TrainingGroup>().ToList();
         }
 
         public TrainingGroup SelectById(int id)
         {
-            command.CommandText = $"SELECT * FROM TrainingGroups WHERE Id = {id}";
-            List<TrainingGroup> list = base.Select().Cast<TrainingGroup>().ToList();
-            if (list.Count > 0)
-            {
-                return list[0];
-            }
-            else
-            {
-                return null;
-            }
+            command.CommandText = "SELECT * FROM TrainingGroups WHERE Id = @Id";
+            command.Parameters.Clear();
+            command.Parameters.AddWithValue("@Id", id);
+            return base.Select().Cast<TrainingGroup>().FirstOrDefault();
         }
 
-        protected override void CreateInsertSQL(BaseEntity entity, SqlCommand add)
+        protected override void CreateInsertSQL(BaseEntity entity, SqlCommand cmd)
         {
             TrainingGroup g = entity as TrainingGroup;
-            add.CommandText = @"INSERT INTO TrainingGroups (CoachId, GroupName, Description, AreaId, City, Place, Price, MinAge, MaxAge, TargetId, IsActive)
+            cmd.CommandText = @"INSERT INTO TrainingGroups (CoachId, GroupName, Description, AreaId, City, Place, Price, MinAge, MaxAge, TargetId, IsActive)
                                 VALUES (@CoachId, @GroupName, @Description, @AreaId, @City, @Place, @Price, @MinAge, @MaxAge, @TargetId, @IsActive)";
-            add.Parameters.AddWithValue("@CoachId", g.Coach.Id);
-            add.Parameters.AddWithValue("@GroupName", g.GroupName);
-            add.Parameters.AddWithValue("@Description", g.Description);
-            add.Parameters.AddWithValue("@AreaId", g.Area.Id);
-            add.Parameters.AddWithValue("@City", g.City);
-            add.Parameters.AddWithValue("@Place", g.Place);
-            add.Parameters.AddWithValue("@Price", g.Price);
-            add.Parameters.AddWithValue("@MinAge", g.MinAge);
-            add.Parameters.AddWithValue("@MaxAge", g.MaxAge);
-            add.Parameters.AddWithValue("@TargetId", g.Target.Id);
-            add.Parameters.AddWithValue("@IsActive", g.IsActive);
+            cmd.Parameters.AddWithValue("@CoachId", g.Coach.Id);
+            cmd.Parameters.AddWithValue("@GroupName", g.GroupName);
+            cmd.Parameters.AddWithValue("@Description", (object)g.Description ?? System.DBNull.Value);
+            cmd.Parameters.AddWithValue("@AreaId", g.Area.Id);
+            cmd.Parameters.AddWithValue("@City", g.City);
+            cmd.Parameters.AddWithValue("@Place", g.Place);
+            cmd.Parameters.AddWithValue("@Price", g.Price);
+            cmd.Parameters.AddWithValue("@MinAge", g.MinAge);
+            cmd.Parameters.AddWithValue("@MaxAge", g.MaxAge);
+            cmd.Parameters.AddWithValue("@TargetId", g.Target.Id);
+            cmd.Parameters.AddWithValue("@IsActive", g.IsActive);
         }
 
         protected override void CreateUpdateSQL(BaseEntity entity, SqlCommand cmd)
@@ -83,7 +86,7 @@ namespace ConsolClientApp.ViewModel
                                 WHERE Id = @Id";
             cmd.Parameters.AddWithValue("@CoachId", g.Coach.Id);
             cmd.Parameters.AddWithValue("@GroupName", g.GroupName);
-            cmd.Parameters.AddWithValue("@Description", g.Description);
+            cmd.Parameters.AddWithValue("@Description", (object)g.Description ?? System.DBNull.Value);
             cmd.Parameters.AddWithValue("@AreaId", g.Area.Id);
             cmd.Parameters.AddWithValue("@City", g.City);
             cmd.Parameters.AddWithValue("@Place", g.Place);

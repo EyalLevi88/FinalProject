@@ -38,7 +38,9 @@ namespace ConsolClientApp.ViewModel
 
         public List<Notification> SelectByTraineeId(int traineeId)
         {
-            command.CommandText = $"SELECT * FROM Notifications WHERE TraineeId = {traineeId} ORDER BY CreatedAt DESC";
+            command.CommandText = "SELECT * FROM Notifications WHERE TraineeId = @TraineeId ORDER BY CreatedAt DESC";
+            command.Parameters.Clear();
+            command.Parameters.AddWithValue("@TraineeId", traineeId);
             return base.Select().Cast<Notification>().ToList();
         }
 

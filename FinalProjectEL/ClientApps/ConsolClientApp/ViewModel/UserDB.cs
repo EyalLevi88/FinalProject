@@ -36,7 +36,16 @@ namespace ConsolClientApp.ViewModel
         public List<User> SelectAll()
         {
             command.CommandText = "SELECT * FROM Users";
+            command.Parameters.Clear();
             return base.Select().Cast<User>().ToList();
+        }
+
+        public User SelectByEmail(string email)
+        {
+            command.CommandText = "SELECT * FROM Users WHERE Email = @Email";
+            command.Parameters.Clear();
+            command.Parameters.AddWithValue("@Email", email);
+            return base.Select().Cast<User>().FirstOrDefault();
         }
 
         protected override void CreateInsertSQL(BaseEntity entity, SqlCommand cmd)
